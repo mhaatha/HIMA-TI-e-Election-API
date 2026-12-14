@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -17,6 +18,7 @@ import (
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/database"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/middleware"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/repository"
+	"github.com/mhaatha/HIMA-TI-e-Election/internal/router"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/service"
 )
 
@@ -72,52 +74,18 @@ func main() {
 	// Candidate Routes
 	candidateRepository := repository.NewCandidateRepository()
 	candidateService := service.NewCandidateService(candidateRepository, cfg, voteService, dbPool, config.Validate)
-
-	// Inject candidateService to voteService to solve Circular Dependency
-	voteService.SetCandidateService(candidateService)
-
-	// Candidate Controller
 	candidateController := controller.NewCandidateController(candidateService)
 
-	// router := httprouter.New()
-
-	// User Path
-	r.Post("/api/v1/users", middleware.AdminMiddleware(userController.Create, authService))
-	r.Get("/api/v1/users", middleware.AdminMiddleware(userController.GetAll, authService))
-	// r.PATCH("/api/v1/users/current", middleware.UserMiddleware(userController.UpdateCurrent, authService))
-	r.Get("/api/v1/users/current", middleware.UserMiddleware(userController.GetCurrent, authService))
-	r.Patch("/api/v1/users/{userId}", middleware.AdminMiddleware(userController.UpdateById, authService))
-	r.Delete("/api/v1/users/{userId}", middleware.AdminMiddleware(userController.DeleteById, authService))
-	r.Post("/api/v1/users/bulk", middleware.AdminMiddleware(userController.BulkCreate, authService))
-	r.Post("/api/v1/users/generate-passwords", middleware.AdminMiddleware(userController.GeneratePassword, authService))
-
-	// Auth Path
-	r.Post("/api/v1/auth/login", authController.Login)
-	r.Post("/api/v1/auth/logout", middleware.UserMiddleware(authController.Logout, authService))
-
-	// Upload Path
-	r.Get("/api/v1/upload/candidates/presigned-url", middleware.AdminMiddleware(uploadController.GetPresignedUrl, authService))
-
-	// Download Path
-	r.Get("/api/v1/download/logs/vote", middleware.AdminMiddleware(downloadController.GetPresignedUrl, authService))
-
-	// Candidate Path
-	r.Post("/api/v1/candidates", middleware.AdminMiddleware(candidateController.Create, authService))
-	r.Get("/api/v1/candidates", middleware.UserMiddleware(candidateController.GetCandidates, authService))
-	r.Get("/api/v1/candidates/{candidateId}", middleware.AdminMiddleware(candidateController.GetCandidateById, authService))
-	r.Patch("/api/v1/candidates/{candidateId}", middleware.AdminMiddleware(candidateController.UpdateCandidateById, authService))
-	r.Delete("/api/v1/candidates/{candidateId}", middleware.AdminMiddleware(candidateController.DeleteCandidateById, authService))
-
-	// Vote Path
-	r.Post("/api/v1/votes", middleware.UserMiddleware(voteController.Save, authService))
-	r.Get("/api/v1/votes/{candidateId}", middleware.AdminMiddleware(voteController.GetTotalVotesByCandidateId, authService))
-	r.Get("/ws/votes", middleware.AdminMiddleware(voteController.VotesLiveResult, authService))
-	r.Get("/api/v1/user/vote-status", middleware.UserMiddleware(voteController.CheckIfUserHasVoted, authService))
-
-	// go voteController.ListenToDB(context.Background())
+	// Router registration
+	router.UserRouter(r, userController, authService)
+	router.AuthRouter(r, authController, authService)
+	router.UploadRouter(r, uploadController, authService)
+	router.DownloadRouter(r, downloadController, authService)
+	router.CandidateRouter(r, candidateController, authService)
+	router.VoteRouter(r, voteController, authService)
 
 	server := http.Server{
-		Addr:    ":" + strconv.Itoa(cfg.ServerPort),
+		Addr:    net.JoinHostPort("", strconv.Itoa(cfg.ServerPort)),
 		Handler: middleware.CORSMiddleware(middleware.LoggingMiddleware(r)),
 	}
 

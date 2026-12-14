@@ -25,14 +25,12 @@ func HashNIM(nim string) string {
 }
 
 func GeneratePassword(length int) (string, error) {
-	const charset = "abcdefghjkmnopqrstuvwxyz" +
-		"ABCDEFGHJKMNOPQRSTUVWXYZ0123456789!@#$%^&*()"
+	const charset = "abcdefghjkmnopqrstuvwxyzABCDEFGHJKMNOPQRSTUVWXYZ0123456789!@#$%^&*()"
 
 	bytePassword := make([]byte, length)
-	charsetLength := byte(len(charset))
 
 	for i := range bytePassword {
-		num, err := rand.Int(rand.Reader, big.NewInt(int64(charsetLength)))
+		num, err := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
 		if err != nil {
 			return "", err
 		}

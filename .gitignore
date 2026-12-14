@@ -33,3 +33,9 @@ go.work.sum
 
 # Note
 note.txt
+
+# Built binaries
+/bin/
+/cmd/api/api
+/cmd/seed-dev/seed-dev
+/cmd/seed-prod/seed-prod

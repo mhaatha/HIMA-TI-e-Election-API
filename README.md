@@ -149,7 +149,78 @@ CREATE DATABASE hima_ti_election;
 
 Jalankan migrasi database (sesuaikan dengan skema yang diperlukan).
 
-### 5. Run Application
+### 5. Seed Admin
+
+Pastikan migrasi skema sudah dijalankan. Kedua command di bawah memakai konfigurasi yang sama dengan API (termasuk variabel `S3_*`).
+
+**Development** — membuat atau me-reset admin lokal dengan password acak:
+
+```bash
+go run ./cmd/seed-dev
+go run ./cmd/seed-dev -name "Dev Admin" -phone 08123456780
+```
+
+- Password digenerate, di-hash bcrypt, dan dicetak satu kali.
+- Menjalankan ulang dengan phone yang sama akan me-reset password admin tersebut.
+- Gagal jika phone sudah dipakai akun non-admin.
+- Ditolak jika `APP_ENV=production`.
+- Opsi lain: `SEED_DEV_ADMIN_NAME`, `SEED_DEV_ADMIN_PHONE`.
+
+**Production** — bootstrap admin pertama, jalankan sekali saat deploy. Hanya flag `-force` yang tersedia; name, phone, dan password wajib diambil dari environment:
+
+```bash
+go build -o bin/seed-prod ./cmd/seed-prod
+```
+
+Environment sebaiknya di-inject oleh platform, bukan diketik langsung di shell.
+
+Contoh systemd (`/etc/systemd/system/seed-prod.service`):
+
+```ini
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/hima-ti/seed-prod.env
+ExecStart=/opt/hima-ti/bin/seed-prod
+```
+
+```bash
+sudo install -m 600 /dev/null /etc/hima-ti/seed-prod.env
+sudoedit /etc/hima-ti/seed-prod.env
+
+# isi file:
+# SEED_ADMIN_NAME=Admin HIMA TI
+# SEED_ADMIN_PHONE=08xxxxxxxxxx
+# SEED_ADMIN_PASSWORD=<password-kuat>
+
+sudo systemctl start seed-prod.service
+```
+
+Contoh Docker Compose:
+
+```yaml
+services:
+  seed-prod:
+    image: hima-ti/election-api
+    command: ["/app/seed-prod"]
+    env_file:
+      - ./seed-prod.env
+```
+
+- `SEED_ADMIN_NAME`, `SEED_ADMIN_PHONE`, dan `SEED_ADMIN_PASSWORD` wajib diisi.
+- Jangan menulis `SEED_ADMIN_PASSWORD=...` langsung di command line atau `export SEED_ADMIN_PASSWORD=...`; nilainya tersimpan di shell history.
+- Environment container bisa terlihat lewat `docker inspect`; batasi akses host dan set permission file env ke `0600`.
+- Password tidak pernah dicetak ke stdout.
+- Menolak berjalan jika sudah ada admin; gunakan `-force` hanya jika sengaja menambah admin.
+
+Login admin dilakukan tanpa field `nim`:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"password":"<password-admin>"}'
+```
+
+### 6. Run Application
 
 ```bash
 # Development

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"mime"
 	"net/http"
 
 	appError "github.com/mhaatha/HIMA-TI-e-Election/internal/errors"
@@ -20,20 +19,6 @@ const SessionContextKey contextKey = "session"
 func UserMiddleware(authService service.AuthService) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// Check if req header is application/json, if not reject and return 415
-			mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-			if err != nil || mediaType != "application/json" {
-				slog.Warn("user request header is unsupported media type", "content_type", r.Header.Get("Content-Type"))
-
-				helper.WriteToResponseBody(w, http.StatusUnsupportedMediaType, map[string]web.WebFailedResponse{
-					"errors": {
-						Message: "Unsupported media type",
-						Details: "Content-Type header must be application/json",
-					},
-				})
-				return
-			}
-
 			// Get cookie from header
 			cookie, err := r.Cookie("e_election_session")
 
@@ -86,20 +71,6 @@ func UserMiddleware(authService service.AuthService) func(next http.Handler) htt
 func AdminMiddleware(authService service.AuthService) func(next http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// Check if req header is application/json, if not reject and return 415
-			mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-			if err != nil || mediaType != "application/json" {
-				slog.Warn("user request header is unsupported media type", "content_type", r.Header.Get("Content-Type"))
-
-				helper.WriteToResponseBody(w, http.StatusUnsupportedMediaType, map[string]web.WebFailedResponse{
-					"errors": {
-						Message: "Unsupported media type",
-						Details: "Content-Type header must be application/json",
-					},
-				})
-				return
-			}
-
 			// Get cookie from header
 			cookie, err := r.Cookie("e_election_session")
 

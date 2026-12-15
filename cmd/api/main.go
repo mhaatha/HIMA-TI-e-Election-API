@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/config"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/controller"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/database"
-	"github.com/mhaatha/HIMA-TI-e-Election/internal/middleware"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/repository"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/router"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/service"
@@ -76,6 +76,11 @@ func main() {
 	candidateService := service.NewCandidateService(candidateRepository, cfg, voteService, dbPool, config.Validate)
 	candidateController := controller.NewCandidateController(candidateService)
 
+	r.Use(middleware.RequestID)                 // sets a request ID on the context
+	r.Use(middleware.Logger)                    // logs method, path, status and duration
+	r.Use(middleware.Recoverer)                 // turns panics into a 500 response
+	r.Use(middleware.Timeout(10 * time.Second)) // cancels the request context after 10s
+
 	// Router registration
 	router.UserRouter(r, userController, authService)
 	router.AuthRouter(r, authController, authService)
@@ -86,7 +91,7 @@ func main() {
 
 	server := http.Server{
 		Addr:    net.JoinHostPort("", strconv.Itoa(cfg.ServerPort)),
-		Handler: middleware.CORSMiddleware(middleware.LoggingMiddleware(r)),
+		Handler: r,
 	}
 
 	// Server goroutine

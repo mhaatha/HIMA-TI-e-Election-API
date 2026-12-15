@@ -2,9 +2,12 @@ package helper
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/model/web"
 )
@@ -12,6 +15,8 @@ import (
 // ReadFromRequestBody reads the request body and stores it in the result parameter
 func ReadFromRequestBody(r *http.Request, result interface{}) error {
 	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
 	err := decoder.Decode(result)
 	if err != nil {
 		slog.Error("error when reading request body", "error", err)
@@ -37,7 +42,6 @@ func WriteToResponseBody(w http.ResponseWriter, statusCode int, response interfa
 func WriteJSONDecodeError(w http.ResponseWriter, err error) {
 	switch e := err.(type) {
 	case *json.UnmarshalTypeError:
-		w.WriteHeader(http.StatusBadRequest)
 		WriteToResponseBody(w, http.StatusBadRequest, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Invalid request body",
@@ -45,7 +49,6 @@ func WriteJSONDecodeError(w http.ResponseWriter, err error) {
 			},
 		})
 	case *json.SyntaxError:
-		w.WriteHeader(http.StatusBadRequest)
 		WriteToResponseBody(w, http.StatusBadRequest, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Invalid request body",
@@ -53,7 +56,26 @@ func WriteJSONDecodeError(w http.ResponseWriter, err error) {
 			},
 		})
 	default:
-		w.WriteHeader(http.StatusInternalServerError)
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			WriteToResponseBody(w, http.StatusBadRequest, map[string]web.WebFailedResponse{
+				"error": {
+					Message: "Invalid request body",
+					Details: "Request body is required and must be valid JSON",
+				},
+			})
+			return
+		}
+
+		if strings.HasPrefix(err.Error(), "json: unknown field ") {
+			WriteToResponseBody(w, http.StatusBadRequest, map[string]web.WebFailedResponse{
+				"error": {
+					Message: "Invalid request body",
+					Details: err.Error(),
+				},
+			})
+			return
+		}
+
 		WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Internal Server Error",

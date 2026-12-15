@@ -84,7 +84,6 @@ func (controller *AuthControllerImpl) Login(w http.ResponseWriter, r *http.Reque
 	})
 
 	// Send response
-	w.WriteHeader(http.StatusOK)
 	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Login success",
 		Data:    loginResponse,
@@ -97,7 +96,6 @@ func (controller *AuthControllerImpl) Logout(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		slog.Error("invalid session data", "error", nil)
 
-		w.WriteHeader(http.StatusUnauthorized)
 		helper.WriteToResponseBody(w, http.StatusUnauthorized, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Invalid session data",

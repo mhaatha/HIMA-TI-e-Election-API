@@ -33,8 +33,7 @@ func (controller *UploadControllerImpl) GetPresignedUrl(w http.ResponseWriter, r
 			if errors.As(err, &customError) {
 				slog.Error("failed to get presigned URL", "error", err)
 
-				w.WriteHeader(customError.StatusCode)
-				helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+				helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 					"error": {
 						Message: customError.Message,
 						Details: customError.Details,
@@ -44,8 +43,7 @@ func (controller *UploadControllerImpl) GetPresignedUrl(w http.ResponseWriter, r
 			} else {
 				slog.Error("unexpected error", "error", err)
 
-				w.WriteHeader(http.StatusInternalServerError)
-				helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+				helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 					"error": {
 						Message: "Internal Server Error",
 						Details: "Internal Server Error. Please try again later.",
@@ -56,14 +54,12 @@ func (controller *UploadControllerImpl) GetPresignedUrl(w http.ResponseWriter, r
 		}
 
 		// Write and send the response
-		w.WriteHeader(http.StatusOK)
-		helper.WriteToResponseBody(w, web.WebSuccessResponse{
+		helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 			Message: "Success get presigned url",
 			Data:    data,
 		})
 	} else {
-		w.WriteHeader(http.StatusBadRequest)
-		helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		helper.WriteToResponseBody(w, http.StatusBadRequest, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Invalid request query parameters",
 				Details: "Query parameter 'filename' is required",

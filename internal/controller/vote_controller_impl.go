@@ -88,8 +88,7 @@ func (controller *VoteControllerImpl) Save(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		slog.Error("invalid session data", "error", nil)
 
-		w.WriteHeader(http.StatusUnauthorized)
-		helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		helper.WriteToResponseBody(w, http.StatusUnauthorized, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Invalid session data",
 				Details: "Session data may be corrupted or missing",
@@ -114,8 +113,7 @@ func (controller *VoteControllerImpl) Save(w http.ResponseWriter, r *http.Reques
 		if errors.As(err, &customError) {
 			slog.Error("failed to save vote record", "error", err)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -125,8 +123,7 @@ func (controller *VoteControllerImpl) Save(w http.ResponseWriter, r *http.Reques
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -137,8 +134,7 @@ func (controller *VoteControllerImpl) Save(w http.ResponseWriter, r *http.Reques
 	}
 
 	// Write and send the response
-	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Vote has been recorded successfully",
 		Data:    voteResponse,
 	})
@@ -151,8 +147,7 @@ func (controller *VoteControllerImpl) GetTotalVotesByCandidateId(w http.Response
 	// Convert query params to int
 	candidateIdInt, err := strconv.Atoi(candidateId)
 	if err != nil {
-		w.WriteHeader(http.StatusNotFound)
-		helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		helper.WriteToResponseBody(w, http.StatusNotFound, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Candidate not found",
 				Details: fmt.Sprintf("Candidate with id '%v' does not exist", candidateId),
@@ -169,8 +164,7 @@ func (controller *VoteControllerImpl) GetTotalVotesByCandidateId(w http.Response
 		if errors.As(err, &customError) {
 			slog.Error("failed to get total votes", "error", err)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -180,8 +174,7 @@ func (controller *VoteControllerImpl) GetTotalVotesByCandidateId(w http.Response
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -192,8 +185,7 @@ func (controller *VoteControllerImpl) GetTotalVotesByCandidateId(w http.Response
 	}
 
 	// Write and send the response
-	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Success get total votes by candidate id",
 		Data:    totalVotes,
 	})
@@ -271,8 +263,7 @@ func (controller *VoteControllerImpl) CheckIfUserHasVoted(w http.ResponseWriter,
 	if !ok {
 		slog.Error("invalid session data", "error", nil)
 
-		w.WriteHeader(http.StatusUnauthorized)
-		helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		helper.WriteToResponseBody(w, http.StatusUnauthorized, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Invalid session data",
 				Details: "Session data may be corrupted or missing",
@@ -289,8 +280,7 @@ func (controller *VoteControllerImpl) CheckIfUserHasVoted(w http.ResponseWriter,
 		if errors.As(err, &customError) {
 			slog.Error("failed to check if user has voted", "error", err)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -300,8 +290,7 @@ func (controller *VoteControllerImpl) CheckIfUserHasVoted(w http.ResponseWriter,
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -312,8 +301,7 @@ func (controller *VoteControllerImpl) CheckIfUserHasVoted(w http.ResponseWriter,
 	}
 
 	// Write and send the response
-	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Success check if user has voted",
 		Data:    map[string]bool{"has_voted": isVoted},
 	})

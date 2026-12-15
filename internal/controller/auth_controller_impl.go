@@ -52,8 +52,7 @@ func (controller *AuthControllerImpl) Login(w http.ResponseWriter, r *http.Reque
 		if errors.As(err, &customError) {
 			slog.Error("login failed", "error", err)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusBadRequest, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -63,8 +62,7 @@ func (controller *AuthControllerImpl) Login(w http.ResponseWriter, r *http.Reque
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -87,7 +85,7 @@ func (controller *AuthControllerImpl) Login(w http.ResponseWriter, r *http.Reque
 
 	// Send response
 	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Login success",
 		Data:    loginResponse,
 	})
@@ -100,7 +98,7 @@ func (controller *AuthControllerImpl) Logout(w http.ResponseWriter, r *http.Requ
 		slog.Error("invalid session data", "error", nil)
 
 		w.WriteHeader(http.StatusUnauthorized)
-		helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		helper.WriteToResponseBody(w, http.StatusUnauthorized, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Invalid session data",
 				Details: "Session data may be corrupted or missing",
@@ -117,8 +115,7 @@ func (controller *AuthControllerImpl) Logout(w http.ResponseWriter, r *http.Requ
 		if errors.As(err, &customError) {
 			slog.Error("logout failed", "error", customError)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -128,8 +125,7 @@ func (controller *AuthControllerImpl) Logout(w http.ResponseWriter, r *http.Requ
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -150,8 +146,7 @@ func (controller *AuthControllerImpl) Logout(w http.ResponseWriter, r *http.Requ
 	})
 
 	// Send response
-	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Logout success",
 		Data:    nil,
 	})

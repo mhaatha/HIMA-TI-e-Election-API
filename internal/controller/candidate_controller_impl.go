@@ -41,8 +41,7 @@ func (controller *CandidateControllerImpl) Create(w http.ResponseWriter, r *http
 		if errors.As(err, &customError) {
 			slog.Error("failed to create candidate", "error", err)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -52,8 +51,7 @@ func (controller *CandidateControllerImpl) Create(w http.ResponseWriter, r *http
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -64,8 +62,7 @@ func (controller *CandidateControllerImpl) Create(w http.ResponseWriter, r *http
 	}
 
 	// Write and send the response
-	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Success create candidate",
 		Data:    candidateResponse,
 	})
@@ -83,8 +80,7 @@ func (controller *CandidateControllerImpl) GetCandidates(w http.ResponseWriter, 
 		if errors.As(err, &customError) {
 			slog.Error("failed to get candidates", "error", err)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -94,8 +90,7 @@ func (controller *CandidateControllerImpl) GetCandidates(w http.ResponseWriter, 
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -106,8 +101,7 @@ func (controller *CandidateControllerImpl) GetCandidates(w http.ResponseWriter, 
 	}
 
 	// Write and send the response
-	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Success get candidates",
 		Data:    candidates,
 	})
@@ -122,8 +116,7 @@ func (controller *CandidateControllerImpl) GetCandidateById(w http.ResponseWrite
 	if err != nil {
 		slog.Error("failed to convert id to int", "error", err)
 
-		w.WriteHeader(http.StatusNotFound)
-		helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		helper.WriteToResponseBody(w, http.StatusNotFound, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Candidate not found",
 				Details: fmt.Sprintf("Candidate with id '%v' does not exist", candidateId),
@@ -140,8 +133,7 @@ func (controller *CandidateControllerImpl) GetCandidateById(w http.ResponseWrite
 		if errors.As(err, &customError) {
 			slog.Error("failed to get candidate", "error", err)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -151,8 +143,7 @@ func (controller *CandidateControllerImpl) GetCandidateById(w http.ResponseWrite
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -163,8 +154,7 @@ func (controller *CandidateControllerImpl) GetCandidateById(w http.ResponseWrite
 	}
 
 	// Write and send the response
-	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Success get candidate",
 		Data:    candidate,
 	})
@@ -179,8 +169,7 @@ func (controller *CandidateControllerImpl) UpdateCandidateById(w http.ResponseWr
 	if err != nil {
 		slog.Error("failed to convert id to int", "error", err)
 
-		w.WriteHeader(http.StatusNotFound)
-		helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		helper.WriteToResponseBody(w, http.StatusNotFound, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Candidate not found",
 				Details: fmt.Sprintf("Candidate with id '%v' does not exist", candidateId),
@@ -205,8 +194,7 @@ func (controller *CandidateControllerImpl) UpdateCandidateById(w http.ResponseWr
 		if errors.As(err, &customError) {
 			slog.Error("failed to update candidate", "error", err)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -216,8 +204,7 @@ func (controller *CandidateControllerImpl) UpdateCandidateById(w http.ResponseWr
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -228,8 +215,7 @@ func (controller *CandidateControllerImpl) UpdateCandidateById(w http.ResponseWr
 	}
 
 	// Write and send the response
-	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Success update candidate",
 		Data:    updatedCandidate,
 	})
@@ -244,8 +230,7 @@ func (controller *CandidateControllerImpl) DeleteCandidateById(w http.ResponseWr
 	if err != nil {
 		slog.Error("failed to convert id to int", "error", err)
 
-		w.WriteHeader(http.StatusNotFound)
-		helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		helper.WriteToResponseBody(w, http.StatusNotFound, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Candidate not found",
 				Details: fmt.Sprintf("Candidate with id '%v' does not exist", candidateId),
@@ -262,8 +247,7 @@ func (controller *CandidateControllerImpl) DeleteCandidateById(w http.ResponseWr
 		if errors.As(err, &customError) {
 			slog.Error("failed to delete candidate", "error", err)
 
-			w.WriteHeader(customError.StatusCode)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
@@ -273,8 +257,7 @@ func (controller *CandidateControllerImpl) DeleteCandidateById(w http.ResponseWr
 		} else {
 			slog.Error("unexpected error", "error", err)
 
-			w.WriteHeader(http.StatusInternalServerError)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Internal Server Error",
 					Details: "Internal Server Error. Please try again later.",
@@ -285,8 +268,7 @@ func (controller *CandidateControllerImpl) DeleteCandidateById(w http.ResponseWr
 	}
 
 	// Write and send the response
-	w.WriteHeader(http.StatusOK)
-	helper.WriteToResponseBody(w, web.WebSuccessResponse{
+	helper.WriteToResponseBody(w, http.StatusOK, web.WebSuccessResponse{
 		Message: "Success delete candidate",
 		Data:    nil,
 	})

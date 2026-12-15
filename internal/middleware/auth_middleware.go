@@ -25,8 +25,7 @@ func UserMiddleware(next http.HandlerFunc, authService service.AuthService) http
 		if err != nil || cookie.Value == "" {
 			slog.Error("cookie not found", "error", err)
 
-			w.WriteHeader(http.StatusUnauthorized)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusUnauthorized, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Cookie not found",
 					Details: "Either cookie not found or cookie value is empty",
@@ -42,8 +41,7 @@ func UserMiddleware(next http.HandlerFunc, authService service.AuthService) http
 
 			if errors.As(err, &customError) {
 				slog.Error("invalid session", "error", err)
-				w.WriteHeader(customError.StatusCode)
-				helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+				helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 					"error": {
 						Message: customError.Message,
 						Details: customError.Details,
@@ -52,8 +50,7 @@ func UserMiddleware(next http.HandlerFunc, authService service.AuthService) http
 				return
 			} else {
 				slog.Error("unexpected error", "error", err)
-				w.WriteHeader(http.StatusInternalServerError)
-				helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+				helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 					"error": {
 						Message: "Internal Server Error",
 						Details: "Internal Server Error. Please try again later.",
@@ -78,8 +75,7 @@ func AdminMiddleware(next http.HandlerFunc, authService service.AuthService) htt
 		if err != nil || cookie.Value == "" {
 			slog.Error("cookie not found", "error", err)
 
-			w.WriteHeader(http.StatusUnauthorized)
-			helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, http.StatusUnauthorized, map[string]web.WebFailedResponse{
 				"error": {
 					Message: "Cookie not found",
 					Details: "Either cookie not found or cookie value is empty",
@@ -95,8 +91,7 @@ func AdminMiddleware(next http.HandlerFunc, authService service.AuthService) htt
 
 			if errors.As(err, &customError) {
 				slog.Error("invalid session", "error", err)
-				w.WriteHeader(customError.StatusCode)
-				helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+				helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 					"error": {
 						Message: customError.Message,
 						Details: customError.Details,
@@ -105,8 +100,7 @@ func AdminMiddleware(next http.HandlerFunc, authService service.AuthService) htt
 				return
 			} else {
 				slog.Error("unexpected error", "error", err)
-				w.WriteHeader(http.StatusInternalServerError)
-				helper.WriteToResponseBody(w, map[string]web.WebFailedResponse{
+				helper.WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 					"error": {
 						Message: "Internal Server Error",
 						Details: "Internal Server Error. Please try again later.",

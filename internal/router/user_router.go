@@ -8,11 +8,14 @@ import (
 )
 
 func UserRouter(r *chi.Mux, userController controller.UserController, authService service.AuthService) {
-	r.Post("/api/v1/users", middleware.AdminMiddleware(userController.Create, authService))
-	r.Get("/api/v1/users", middleware.AdminMiddleware(userController.GetAll, authService))
-	r.Get("/api/v1/users/current", middleware.UserMiddleware(userController.GetCurrent, authService))
-	r.Patch("/api/v1/users/{userId}", middleware.AdminMiddleware(userController.UpdateById, authService))
-	r.Delete("/api/v1/users/{userId}", middleware.AdminMiddleware(userController.DeleteById, authService))
-	r.Post("/api/v1/users/bulk", middleware.AdminMiddleware(userController.BulkCreate, authService))
-	r.Post("/api/v1/users/generate-passwords", middleware.AdminMiddleware(userController.GeneratePassword, authService))
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.AdminMiddleware(authService))
+		r.Post("/api/v1/users", userController.Create)
+		r.Get("/api/v1/users", userController.GetAll)
+		r.Patch("/api/v1/users/{userId}", userController.UpdateById)
+		r.Delete("/api/v1/users/{userId}", userController.DeleteById)
+		r.Post("/api/v1/users/bulk", userController.BulkCreate)
+		r.Post("/api/v1/users/generate-passwords", userController.GeneratePassword)
+	})
+	r.With(middleware.UserMiddleware(authService)).Get("/api/v1/users/current", userController.GetCurrent)
 }

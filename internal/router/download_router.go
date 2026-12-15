@@ -8,5 +8,5 @@ import (
 )
 
 func DownloadRouter(r *chi.Mux, downloadController controller.DownloadController, authService service.AuthService) {
-	r.Get("/api/v1/download/logs/vote", middleware.AdminMiddleware(downloadController.GetPresignedUrl, authService))
+	r.With(middleware.AdminMiddleware(authService)).Get("/api/v1/download/logs/vote", downloadController.GetPresignedUrl)
 }

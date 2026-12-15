@@ -8,8 +8,14 @@ import (
 )
 
 func VoteRouter(r *chi.Mux, voteController controller.VoteController, authService service.AuthService) {
-	r.Post("/api/v1/votes", middleware.UserMiddleware(voteController.Save, authService))
-	r.Get("/api/v1/votes/{candidateId}", middleware.AdminMiddleware(voteController.GetTotalVotesByCandidateId, authService))
-	r.Get("/ws/votes", middleware.AdminMiddleware(voteController.VotesLiveResult, authService))
-	r.Get("/api/v1/user/vote-status", middleware.UserMiddleware(voteController.CheckIfUserHasVoted, authService))
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.AdminMiddleware(authService))
+		r.Get("/api/v1/votes/{candidateId}", voteController.GetTotalVotesByCandidateId)
+		r.Get("/ws/votes", voteController.VotesLiveResult)
+	})
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.UserMiddleware(authService))
+		r.Post("/api/v1/votes", voteController.Save)
+		r.Get("/api/v1/user/vote-status", voteController.CheckIfUserHasVoted)
+	})
 }

@@ -8,9 +8,12 @@ import (
 )
 
 func CandidateRouter(r *chi.Mux, candidateController controller.CandidateController, authService service.AuthService) {
-	r.Post("/api/v1/candidates", middleware.AdminMiddleware(candidateController.Create, authService))
-	r.Get("/api/v1/candidates", middleware.UserMiddleware(candidateController.GetCandidates, authService))
-	r.Get("/api/v1/candidates/{candidateId}", middleware.AdminMiddleware(candidateController.GetCandidateById, authService))
-	r.Patch("/api/v1/candidates/{candidateId}", middleware.AdminMiddleware(candidateController.UpdateCandidateById, authService))
-	r.Delete("/api/v1/candidates/{candidateId}", middleware.AdminMiddleware(candidateController.DeleteCandidateById, authService))
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.AdminMiddleware(authService))
+		r.Post("/api/v1/candidates", candidateController.Create)
+		r.Get("/api/v1/candidates/{candidateId}", candidateController.GetCandidateById)
+		r.Patch("/api/v1/candidates/{candidateId}", candidateController.UpdateCandidateById)
+		r.Delete("/api/v1/candidates/{candidateId}", candidateController.DeleteCandidateById)
+	})
+	r.With(middleware.UserMiddleware(authService)).Get("/api/v1/candidates", candidateController.GetCandidates)
 }

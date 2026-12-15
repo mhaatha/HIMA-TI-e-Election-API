@@ -9,5 +9,5 @@ import (
 
 func AuthRouter(r *chi.Mux, authController controller.AuthController, authService service.AuthService) {
 	r.Post("/api/v1/auth/login", authController.Login)
-	r.Post("/api/v1/auth/logout", middleware.UserMiddleware(authController.Logout, authService))
+	r.With(middleware.UserMiddleware(authService)).Post("/api/v1/auth/logout", authController.Logout)
 }

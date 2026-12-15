@@ -8,5 +8,5 @@ import (
 )
 
 func UploadRouter(r *chi.Mux, uploadController controller.UploadController, authService service.AuthService) {
-	r.Get("/api/v1/upload/candidates/presigned-url", middleware.AdminMiddleware(uploadController.GetPresignedUrl, authService))
+	r.With(middleware.AdminMiddleware(authService)).Get("/api/v1/upload/candidates/presigned-url", uploadController.GetPresignedUrl)
 }

@@ -22,8 +22,9 @@ func ReadFromRequestBody(r *http.Request, result interface{}) error {
 }
 
 // WriteToResponseBody writes the result parameter to the response body
-func WriteToResponseBody(w http.ResponseWriter, response interface{}) {
+func WriteToResponseBody(w http.ResponseWriter, statusCode int, response interface{}) {
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(statusCode)
 
 	encoder := json.NewEncoder(w)
 	if err := encoder.Encode(response); err != nil {
@@ -37,7 +38,7 @@ func WriteJSONDecodeError(w http.ResponseWriter, err error) {
 	switch e := err.(type) {
 	case *json.UnmarshalTypeError:
 		w.WriteHeader(http.StatusBadRequest)
-		WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		WriteToResponseBody(w, http.StatusBadRequest, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Invalid request body",
 				Details: fmt.Sprintf("Invalid type %v for field %v", e.Value, e.Field),
@@ -45,7 +46,7 @@ func WriteJSONDecodeError(w http.ResponseWriter, err error) {
 		})
 	case *json.SyntaxError:
 		w.WriteHeader(http.StatusBadRequest)
-		WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		WriteToResponseBody(w, http.StatusBadRequest, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Invalid request body",
 				Details: e.Error(),
@@ -53,7 +54,7 @@ func WriteJSONDecodeError(w http.ResponseWriter, err error) {
 		})
 	default:
 		w.WriteHeader(http.StatusInternalServerError)
-		WriteToResponseBody(w, map[string]web.WebFailedResponse{
+		WriteToResponseBody(w, http.StatusInternalServerError, map[string]web.WebFailedResponse{
 			"error": {
 				Message: "Internal Server Error",
 				Details: "Internal Server Error. Please try again later.",

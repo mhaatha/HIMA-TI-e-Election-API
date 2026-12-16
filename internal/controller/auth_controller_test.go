@@ -11,9 +11,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/controller"
 	appError "github.com/mhaatha/HIMA-TI-e-Election/internal/errors"
+	"github.com/mhaatha/HIMA-TI-e-Election/internal/middleware"
 	"github.com/mhaatha/HIMA-TI-e-Election/internal/model/web"
+	"github.com/mhaatha/HIMA-TI-e-Election/internal/router"
 )
 
 type fakeAuthService struct {
@@ -25,8 +28,10 @@ type fakeAuthService struct {
 
 	loginUserCalls  int
 	loginAdminCalls int
+	logoutCalls     int
 	lastMaxAge      int
 	lastLoginReq    web.LoginRequest
+	lastSessionID   string
 }
 
 func (f *fakeAuthService) LoginUser(ctx context.Context, maxAge int, request web.LoginRequest) (web.LoginResponse, string, error) {
@@ -54,6 +59,9 @@ func (f *fakeAuthService) LoginAdmin(ctx context.Context, maxAge int, request we
 }
 
 func (f *fakeAuthService) Logout(ctx context.Context, sessionId string) error {
+	f.logoutCalls++
+	f.lastSessionID = sessionId
+
 	if f.logoutFn != nil {
 		return f.logoutFn(ctx, sessionId)
 	}
@@ -80,6 +88,11 @@ func (f *fakeAuthService) AdminValidateSession(ctx context.Context, sessionId st
 type successEnvelope struct {
 	Message string            `json:"message"`
 	Data    web.LoginResponse `json:"data"`
+}
+
+type logoutSuccessEnvelope struct {
+	Message string          `json:"message"`
+	Data    json.RawMessage `json:"data"`
 }
 
 type errorEnvelope struct {
@@ -367,6 +380,203 @@ func TestAuthControllerLogin(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAuthControllerLogout(t *testing.T) {
+	now := time.Date(2026, time.December, 15, 10, 0, 0, 0, time.UTC)
+
+	const (
+		sessionID     = "test-session-id"
+		jsonMediaType = "application/json"
+	)
+
+	sessionData := web.SessionResponse{
+		SessionId:     sessionID,
+		UserId:        1,
+		CreatedAt:     now,
+		MaxAgeSeconds: controller.MaxAge,
+	}
+
+	tests := []struct {
+		name             string
+		ctxValue         any
+		setup            func(*fakeAuthService)
+		wantStatus       int
+		wantMessage      string
+		wantError        string
+		wantLogoutCalls  int
+		wantSessionID    string
+		wantDeleteCookie bool
+	}{
+		{
+			name:             "returns 200 and clears session cookie on success",
+			ctxValue:         sessionData,
+			wantStatus:       http.StatusOK,
+			wantMessage:      "Logout success",
+			wantLogoutCalls:  1,
+			wantSessionID:    sessionID,
+			wantDeleteCookie: true,
+		},
+		{
+			name:       "returns 401 when session data is missing from context",
+			wantStatus: http.StatusUnauthorized,
+			wantError:  "Invalid session data",
+		},
+		{
+			name:       "returns 401 when session data in context has invalid type",
+			ctxValue:   "not-a-session",
+			wantStatus: http.StatusUnauthorized,
+			wantError:  "Invalid session data",
+		},
+		{
+			name:     "returns 401 when service rejects the session",
+			ctxValue: sessionData,
+			setup: func(f *fakeAuthService) {
+				f.logoutFn = func(context.Context, string) error {
+					return appError.NewAppError(
+						http.StatusUnauthorized,
+						"Invalid session data",
+						"Session data may be corrupted, missing or expired",
+						errors.New("session not found"),
+					)
+				}
+			},
+			wantStatus:      http.StatusUnauthorized,
+			wantError:       "Invalid session data",
+			wantLogoutCalls: 1,
+			wantSessionID:   sessionID,
+		},
+		{
+			name:     "returns 500 when service returns internal server error",
+			ctxValue: sessionData,
+			setup: func(f *fakeAuthService) {
+				f.logoutFn = func(context.Context, string) error {
+					return appError.NewAppError(
+						http.StatusInternalServerError,
+						"Internal Server Error",
+						"Failed to process your request due to an unexpected error. Please try again later.",
+						errors.New("transaction failed"),
+					)
+				}
+			},
+			wantStatus:      http.StatusInternalServerError,
+			wantError:       "Internal Server Error",
+			wantLogoutCalls: 1,
+			wantSessionID:   sessionID,
+		},
+		{
+			name:     "returns 500 when service returns unexpected error",
+			ctxValue: sessionData,
+			setup: func(f *fakeAuthService) {
+				f.logoutFn = func(context.Context, string) error {
+					return errors.New("database is down")
+				}
+			},
+			wantStatus:      http.StatusInternalServerError,
+			wantError:       "Internal Server Error",
+			wantLogoutCalls: 1,
+			wantSessionID:   sessionID,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			fakeService := &fakeAuthService{}
+			if tc.setup != nil {
+				tc.setup(fakeService)
+			}
+
+			handler := controller.NewAuthController(fakeService)
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+			if tc.ctxValue != nil {
+				ctx := context.WithValue(req.Context(), middleware.SessionContextKey, tc.ctxValue)
+				req = req.WithContext(ctx)
+			}
+			rec := httptest.NewRecorder()
+
+			handler.Logout(rec, req)
+
+			if rec.Code != tc.wantStatus {
+				t.Fatalf("status = %d, want %d; body: %s", rec.Code, tc.wantStatus, rec.Body.String())
+			}
+
+			if got := rec.Header().Get("Content-Type"); got != jsonMediaType {
+				t.Fatalf("Content-Type = %q, want %q", got, jsonMediaType)
+			}
+
+			if fakeService.logoutCalls != tc.wantLogoutCalls {
+				t.Fatalf("Logout calls = %d, want %d", fakeService.logoutCalls, tc.wantLogoutCalls)
+			}
+			if fakeService.lastSessionID != tc.wantSessionID {
+				t.Fatalf("session id = %q, want %q", fakeService.lastSessionID, tc.wantSessionID)
+			}
+
+			cookies := rec.Result().Cookies()
+			if tc.wantDeleteCookie {
+				cookie := findCookie(cookies, controller.SessionName)
+				if cookie == nil {
+					t.Fatalf("cookie %q is not set; cookies: %v", controller.SessionName, cookies)
+				}
+				if cookie.Value != "" {
+					t.Fatalf("cookie value = %q, want empty", cookie.Value)
+				}
+				if cookie.MaxAge != -1 {
+					t.Fatalf("cookie MaxAge = %d, want -1", cookie.MaxAge)
+				}
+				if !cookie.HttpOnly {
+					t.Fatal("cookie must be HttpOnly")
+				}
+				if !cookie.Secure {
+					t.Fatal("cookie must be Secure")
+				}
+				if cookie.Path != "/" {
+					t.Fatalf("cookie Path = %q, want %q", cookie.Path, "/")
+				}
+			} else if len(cookies) != 0 {
+				t.Fatalf("unexpected cookies: %v", cookies)
+			}
+
+			if tc.wantMessage != "" {
+				var got logoutSuccessEnvelope
+				if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+					t.Fatalf("decode success response: %v; body: %s", err, rec.Body.String())
+				}
+				if got.Message != tc.wantMessage {
+					t.Fatalf("message = %q, want %q", got.Message, tc.wantMessage)
+				}
+				if string(got.Data) != "null" {
+					t.Fatalf("data = %s, want null", got.Data)
+				}
+			}
+
+			if tc.wantError != "" {
+				got := decodeError(t, rec.Body.Bytes())
+				if got.Error.Message != tc.wantError {
+					t.Fatalf("error message = %q, want %q", got.Error.Message, tc.wantError)
+				}
+				if got.Error.Details == "" {
+					t.Fatal("error details must not be empty")
+				}
+			}
+		})
+	}
+}
+
+func TestAuthControllerLogoutMethodNotAllowed(t *testing.T) {
+	fakeService := &fakeAuthService{}
+	handler := controller.NewAuthController(fakeService)
+
+	r := chi.NewRouter()
+	router.AuthRouter(r, handler, fakeService)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/logout", nil)
+	rec := httptest.NewRecorder()
+
+	r.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusMethodNotAllowed, rec.Body.String())
 	}
 }
 

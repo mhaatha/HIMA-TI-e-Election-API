@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"log/slog"
+	"mime"
 	"net/http"
 
 	appError "github.com/mhaatha/HIMA-TI-e-Election/internal/errors"
@@ -28,9 +29,21 @@ type AuthControllerImpl struct {
 }
 
 func (controller *AuthControllerImpl) Login(w http.ResponseWriter, r *http.Request) {
+	// Return 415 if the Content-Type is not application/json
+	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || mediaType != "application/json" {
+		helper.WriteToResponseBody(w, http.StatusUnsupportedMediaType, map[string]web.WebFailedResponse{
+			"error": {
+				Message: "Unsupported media type",
+				Details: "Content-Type header must be application/json",
+			},
+		})
+		return
+	}
+
 	// Get request body and write it to loginRequest
 	loginRequest := web.LoginRequest{}
-	err := helper.ReadFromRequestBody(r, &loginRequest)
+	err = helper.ReadFromRequestBody(r, &loginRequest)
 	if err != nil {
 		helper.WriteJSONDecodeError(w, err)
 		return
@@ -52,7 +65,7 @@ func (controller *AuthControllerImpl) Login(w http.ResponseWriter, r *http.Reque
 		if errors.As(err, &customError) {
 			slog.Error("login failed", "error", err)
 
-			helper.WriteToResponseBody(w, http.StatusBadRequest, map[string]web.WebFailedResponse{
+			helper.WriteToResponseBody(w, customError.StatusCode, map[string]web.WebFailedResponse{
 				"error": {
 					Message: customError.Message,
 					Details: customError.Details,
